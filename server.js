@@ -54,6 +54,31 @@ if(!db.migrations.includes(bananaSectionMigration)){
  }
  db.migrations.push(bananaSectionMigration);
 }
+const teamPortraitsMigration='ubuchange-team-portraits-v1';
+if(!db.migrations.includes(teamPortraitsMigration)){
+ const photos=[
+  {name:'Didier Maliki',file:'team-didier-maliki.webp',roleEn:'Founder & CEO',roleFr:'Fondateur et directeur général'},
+  {name:'Joyce Ansima',file:'team-joyce-ansima.webp',roleEn:'Project lead coordinator',roleFr:'Coordinatrice principale de projet'},
+  {name:'Ishara Mushagalusa',file:'team-ishara-mushagalusa.webp',roleEn:'Agronomy & Production mentor',roleFr:'Mentor en agronomie et production'},
+  {name:'Jonathan Akonkwa',file:'team-jonathan-akonkwa.webp',roleEn:'Head of communication and IT support',roleFr:'Responsable de la communication et du support informatique'},
+  {name:'Carine Ziringa',file:'team-carine-ziringa.webp',roleEn:'Secretary Admin',roleFr:'Secrétaire administrative'},
+  {name:'Celestin Maliki',file:'team-celestin-maliki.webp',roleEn:'Designer & Trainer in the Banana value chain',roleFr:'Designer et formateur de la filière banane'}
+ ];
+ for(const photo of photos){
+  const member=db.items.find(item=>item.c==='team'&&String(item.title_en||item.title_fr||'').trim().toLowerCase()===photo.name.toLowerCase());
+  const image='/uploads/'+photo.file;
+  if(member&&fs.existsSync(path.join(UP,photo.file))){
+   member.image=image;member.alt_en='Portrait of '+photo.name;member.alt_fr='Portrait de '+photo.name;
+   if(!member.body_en)member.body_en=photo.roleEn;if(!member.body_fr)member.body_fr=photo.roleFr;
+   member.status='published';member.review='no';
+   if(!db.items.some(item=>item.c==='media'&&item.image===image))db.items.push({id:'media-'+photo.file.replace(/[^a-z0-9]+/gi,'-').toLowerCase(),c:'media',title_en:photo.name,title_fr:photo.name,image,alt_en:member.alt_en,alt_fr:member.alt_fr,status:'published',review:'no',order:db.items.filter(item=>item.c==='media').length+1});
+  }
+ }
+ const teamPage=db.items.find(item=>item.c==='pages'&&item.key==='about.team');
+ if(!teamPage)db.items.push({id:'content-about-team',c:'pages',key:'about.team',title_en:'The People Behind the Change',title_fr:'Les personnes derrière le changement',body_en:'UBUCHANGE is led by young refugees and community builders who know both the struggles and the strength that come with displacement. Each member brings experience in business, farming, design, and leadership. Together, they prove that real change begins from within the community.',body_fr:'UBUCHANGE est porté par de jeunes réfugiés et des acteurs communautaires qui connaissent les défis et la force liés au déplacement. Chaque membre apporte son expérience en entrepreneuriat, agriculture, design et leadership. Ensemble, ils montrent que le changement commence au sein de la communauté.',order:90,status:'published',review:'no'});
+ else {teamPage.status='published';teamPage.review='no'}
+ db.migrations.push(teamPortraitsMigration);
+}
 const save=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+'.tmp',DB)};
 const hash=(p,s=crypto.randomBytes(16).toString('hex'))=>s+':'+crypto.scryptSync(p,s,32).toString('hex');
 const check=(p,h)=>crypto.timingSafeEqual(Buffer.from(hash(p,h.split(':')[0])),Buffer.from(h));
