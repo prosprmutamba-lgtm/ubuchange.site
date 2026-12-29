@@ -41,6 +41,19 @@ if(!db.migrations.includes(suppliedStoriesMigration)){
  }
  db.migrations.push(suppliedStoriesMigration);
 }
+const bananaSectionMigration='ubuchange-banana-home-section-v1';
+if(!db.migrations.includes(bananaSectionMigration)){
+ const starter=require('./content-package').find(item=>item.c==='pages'&&item.key==='home.banana');
+ if(starter){
+  const imageFile='banana-power.webp';
+  if(fs.existsSync(path.join(UP,imageFile)))starter.image='/uploads/'+imageFile;
+  const existing=db.items.find(item=>item.c==='pages'&&item.key==='home.banana');
+  if(existing){for(const [key,value] of Object.entries(starter))if(existing[key]===undefined||key==='image'&&!existing.image)existing[key]=value}
+  else db.items.push(starter);
+  if(fs.existsSync(path.join(UP,imageFile))&&!db.items.some(item=>item.c==='media'&&item.image==='/uploads/'+imageFile))db.items.push({id:'media-banana-power',c:'media',title_en:'Banana plant illustration',title_fr:'Illustration de bananier',image:'/uploads/'+imageFile,alt_en:'Banana plant with fruit and flower',alt_fr:'Bananier avec ses fruits et sa fleur',status:'published',review:'no',order:db.items.filter(item=>item.c==='media').length+1});
+ }
+ db.migrations.push(bananaSectionMigration);
+}
 const save=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+'.tmp',DB)};
 const hash=(p,s=crypto.randomBytes(16).toString('hex'))=>s+':'+crypto.scryptSync(p,s,32).toString('hex');
 const check=(p,h)=>crypto.timingSafeEqual(Buffer.from(hash(p,h.split(':')[0])),Buffer.from(h));
