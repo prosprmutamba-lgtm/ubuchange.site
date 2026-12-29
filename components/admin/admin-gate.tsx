@@ -9,11 +9,11 @@ const nav = [
   ["Vue générale", "/admin/dashboard", "◫"],
   ["Texts EN / FR", "/admin/content", "文"],
   ["Programs", "/admin/programs", "♡"],
-  ["Menu & page d’accueil", "/admin/navigation", "◈"],
-  ["Boutons & liens", "/admin/links", "↗"],
-  ["Contact & réseaux", "/admin/settings", "⚙"],
-  ["Logo & partenaires", "/admin/branding", "✦"],
-  ["Médiathèque", "/admin/media", "▧"],
+  ["Menu & home page", "/admin/navigation", "◈"],
+  ["Buttons & links", "/admin/links", "↗"],
+  ["Contact & social", "/admin/settings", "⚙"],
+  ["Logo & partners", "/admin/branding", "✦"],
+  ["Media library", "/admin/media", "▧"],
 ] as const;
 
 export function AdminGate({ children }: { children: ReactNode }) {
