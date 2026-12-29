@@ -9,7 +9,7 @@ type Story = {
   alt_en?: string; alt_fr?: string; status?: string; review?: string;
   order?: number; [key: string]: unknown;
 };
-type Media = { id: string; image: string; title_en?: string; title_fr?: string };
+type Media = { id: string; c: "media"; image: string; title_en?: string; title_fr?: string };
 
 async function api(url: string, method = "GET", data?: unknown) {
   const response = await fetch(url, { method, cache: "no-store", headers: method === "GET" ? undefined : { "Content-Type": "application/json" }, body: data === undefined ? undefined : JSON.stringify(data) });
@@ -36,9 +36,9 @@ export function StoriesManager() {
   const [notice, setNotice] = useState("");
 
   async function reload() {
-    const items: Story[] = await api("/api/items");
-    setStories(items.filter(item => item.c === "blog").sort((a, b) => (Number(b.order) || 0) - (Number(a.order) || 0)));
-    setMedia(items.filter(item => item.c === "media" && typeof item.image === "string").map(item => ({ id: item.id, image: String(item.image), title_en: item.title_en, title_fr: item.title_fr })));
+    const items: Array<Story | Media> = await api("/api/items");
+    setStories(items.filter((item): item is Story => item.c === "blog").sort((a, b) => (Number(b.order) || 0) - (Number(a.order) || 0)));
+    setMedia(items.filter((item): item is Media => item.c === "media" && typeof item.image === "string"));
   }
   useEffect(() => { reload().catch(error => setNotice(error.message)); }, []);
   const visible = useMemo(() => stories.filter(story => [story.title_en, story.title_fr, story.category, story.author].some(value => String(value || "").toLocaleLowerCase().includes(query.toLocaleLowerCase()))), [stories, query]);
