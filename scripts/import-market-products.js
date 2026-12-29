@@ -79,12 +79,19 @@ for (const name of required) if (!fs.existsSync(path.join(uploadDir, name))) thr
 const productRows = db.items.filter(item => item.c === 'products');
 const existingTitles = new Set(productRows.flatMap(item => [norm(item.title_en), norm(item.title_fr)]).filter(Boolean));
 const existingImages = new Set(productRows.map(item => String(item.image || '')).filter(Boolean));
-let added = 0, skipped = 0, mediaAdded = 0, replacements = 0;
+let added = 0, updated = 0, skipped = 0, mediaAdded = 0, replacements = 0;
 for (const row of photoProducts) {
   const [key, titleEn, titleFr, bodyEn, bodyFr, category, filename, altEn, altFr] = row;
   const image = `/uploads/${filename}`;
   const stableId = `market-import-${key}`;
-  if (db.items.some(item => item.id === stableId) || existingImages.has(image) || existingTitles.has(norm(titleEn)) || existingTitles.has(norm(titleFr))) {
+  const existingById = db.items.find(item => item.id === stableId);
+  if (existingById) {
+    existingById.status = 'published'; existingById.review = 'no';
+    existingById.price = launchPrices[key]; existingById.currency = 'UGX';
+    updated++;
+    continue;
+  }
+  if (existingImages.has(image) || existingTitles.has(norm(titleEn)) || existingTitles.has(norm(titleFr))) {
     skipped++;
     continue;
   }
@@ -122,12 +129,11 @@ for (const item of db.items) {
   replacements++;
 }
 for (const item of db.items) if (item.c === 'media' && removedPaths.has(item.image)) db.items = db.items.filter(media => media !== item);
-for (const filename of removed) if (!fs.existsSync(path.join(uploadDir, filename))) throw new Error(`Ancienne photo introuvable : ${filename}`);
 for (const item of db.items) if (removedPaths.has(item.image)) throw new Error(`Référence encore active à une ancienne photo : ${item.id}`);
 
 const temp = `${dbPath}.tmp`;
 fs.writeFileSync(temp, JSON.stringify(db, null, 2) + '\n');
 fs.renameSync(temp, dbPath);
-for (const filename of removed) fs.unlinkSync(path.join(uploadDir, filename));
-console.log(JSON.stringify({ addedDraftProducts: added, skippedDuplicates: skipped, addedMedia: mediaAdded, replacedImageReferences: replacements, removedOldImages: removed.length }, null, 2));
+for (const filename of removed) if (fs.existsSync(path.join(uploadDir, filename))) fs.unlinkSync(path.join(uploadDir, filename));
+console.log(JSON.stringify({ addedOrPublishedProducts: added + updated, updatedExistingImports: updated, skippedDuplicates: skipped, addedMedia: mediaAdded, replacedImageReferences: replacements, removedOldImages: removed.filter(filename => !fs.existsSync(path.join(uploadDir, filename))).length }, null, 2));
 
