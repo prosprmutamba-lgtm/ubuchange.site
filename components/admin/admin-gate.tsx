@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
-type Role = "admin" | "editor";
+type Role = "admin" | "editor" | "market";
 const nav = [
   ["Vue générale", "/admin/dashboard", "◫"],
+  ["Market", "/admin/market", "▣"],
   ["Texts EN / FR", "/admin/content", "文"],
   ["Programs", "/admin/programs", "♡"],
   ["Menu & home page", "/admin/navigation", "◈"],
@@ -29,6 +30,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error("Connexion requise");
       const user = await response.json();
       setRole(user.role);
+      if (user.role === "market" && pathname !== "/admin/market") router.replace("/admin/market");
     }).catch(() => router.replace("/admin/login")).finally(() => setLoading(false));
   }, [pathname, router]);
 
@@ -41,5 +43,5 @@ export function AdminGate({ children }: { children: ReactNode }) {
     finally { router.replace("/admin/login"); }
   }
 
-  return <div className="admin-app"><aside className="admin-sidebar"><Link className="admin-brand" href="/"><img src="/logo.png" alt=""/><span><b>UBUCHANGE</b><small>ESPACE DE GESTION</small></span></Link><div className="admin-nav"><p className="nav-caption">MENU PRINCIPAL</p>{nav.map(([label,href,icon])=><Link key={href} href={href} aria-current={pathname===href?"page":undefined} className={`admin-nav-link ${pathname===href?"is-active":""}`}><span aria-hidden="true">{icon}</span>{label}</Link>)}{role==="admin"&&<><p className="nav-caption team-caption">ÉQUIPE</p><Link className={`admin-nav-link ${pathname==="/admin/users"?"is-active":""}`} href="/admin/users"><span aria-hidden="true">♙</span>Utilisateurs & rôles</Link></>}</div><div className="sidebar-bottom"><div className="sidebar-note"><b>Ensemble, nous avançons.</b><p>Gérez le site et les opportunités qu’il partage.</p></div><button className="admin-logout" disabled={signingOut} onClick={logout}><span aria-hidden="true">↪</span>{signingOut?"Déconnexion…":"Se déconnecter"}</button></div></aside><main className="admin-main"><header className="admin-topbar"><div><span className="top-kicker">UBUCHANGE / ADMIN</span><strong>{nav.find(([,href])=>href===pathname)?.[0]||"Administration"}</strong></div><div className="top-user"><span className="live-dot"/>Site actif<span className="user-avatar">{role==="admin"?"A":"E"}</span><span>{role==="admin"?"Administrateur":"Éditeur"}</span></div></header><div className="admin-content">{children}</div></main></div>;
+  return <div className="admin-app"><aside className="admin-sidebar"><Link className="admin-brand" href="/"><img src="/logo.png" alt=""/><span><b>UBUCHANGE</b><small>ESPACE DE GESTION</small></span></Link><div className="admin-nav"><p className="nav-caption">MENU PRINCIPAL</p>{nav.filter(([,href])=>role!=="market"||href==="/admin/market").map(([label,href,icon])=><Link key={href} href={href} aria-current={pathname===href?"page":undefined} className={`admin-nav-link ${pathname===href?"is-active":""}`}><span aria-hidden="true">{icon}</span>{label}</Link>)}{role==="admin"&&<><p className="nav-caption team-caption">ÉQUIPE</p><Link className={`admin-nav-link ${pathname==="/admin/users"?"is-active":""}`} href="/admin/users"><span aria-hidden="true">♙</span>Utilisateurs & rôles</Link></>}</div><div className="sidebar-bottom"><div className="sidebar-note"><b>Ensemble, nous avançons.</b><p>Gérez le site et les opportunités qu’il partage.</p></div><button className="admin-logout" disabled={signingOut} onClick={logout}><span aria-hidden="true">↪</span>{signingOut?"Déconnexion…":"Se déconnecter"}</button></div></aside><main className="admin-main"><header className="admin-topbar"><div><span className="top-kicker">UBUCHANGE / ADMIN</span><strong>{nav.find(([,href])=>href===pathname)?.[0]||"Administration"}</strong></div><div className="top-user"><span className="live-dot"/>Site actif<span className="user-avatar">{role==="admin"?"A":"E"}</span><span>{role==="admin"?"Administrateur":"Éditeur"}</span></div></header><div className="admin-content">{children}</div></main></div>;
 }
