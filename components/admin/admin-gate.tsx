@@ -10,6 +10,7 @@ const nav = [
   ["Market", "/admin/market", "▣"],
   ["Texts EN / FR", "/admin/content", "文"],
   ["Programs", "/admin/programs", "♡"],
+  ["Récits", "/admin/stories", "✎"],
   ["Menu & home page", "/admin/navigation", "◈"],
   ["Buttons & links", "/admin/links", "↗"],
   ["Contact & social", "/admin/settings", "⚙"],
