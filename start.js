@@ -5,7 +5,7 @@ const dev=process.argv.includes('--dev');
 const port=Number(process.env.PORT||3000);
 const app=next({dev,dir:__dirname});
 const handle=app.getRequestHandler();
-const publicRoutes=new Set(['/','/about','/programs','/market','/blog','/contact','/make-a-difference','/style.css','/site.js','/cms-site.js','/logo.png','/index.html']);
+const publicRoutes=new Set(['/style.css','/site.js','/cms-site.js','/logo.png','/index.html']);
 app.prepare().then(()=>http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  if(pathname.startsWith('/api/')||pathname.startsWith('/uploads/')||publicRoutes.has(pathname))return legacy(req,res);
