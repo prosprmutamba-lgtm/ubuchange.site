@@ -57,6 +57,16 @@ const replacementById = {
   'content-category-0': '2e88449b-0f7c-4216-941f-c59ea62f8082.jpg',
   'content-category-1': '1d3e6a55-7dd4-4580-be2b-a1d627257aa7.jpg',
 };
+// Editable launch prices in Ugandan shillings; the admin dashboard can change them.
+const launchPrices = {
+  'cream-black-crossbody': 35000, 'purple-cone-pouch': 20000, 'red-black-round-bag': 35000,
+  'natural-shoulder-bag': 28000, 'round-raffia-bag': 25000, 'purple-tote': 40000,
+  'red-mini-bag': 25000, 'blue-tote': 40000, 'tall-woven-basket': 25000,
+  'tan-square-clutch': 30000, 'grey-woven-handbag': 45000, 'purple-basket-bag': 35000,
+  'woven-pendant': 15000, 'blue-shoulder-bag': 35000, 'green-woven-tote': 38000,
+  'pink-woven-clutch': 30000, 'natural-handled-basket': 30000,
+  'blue-pagne-dress': 50000, 'purple-pagne-dress': 50000, 'earth-tone-pagne-dress': 55000,
+};
 const norm = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const sha = value => crypto.createHash('sha1').update(value).digest('hex').slice(0, 12);
 
@@ -80,11 +90,11 @@ for (const row of photoProducts) {
   }
   const maxOrder = productRows.reduce((max, item) => Math.max(max, Number(item.order) || 0), 0);
   const product = {
-    id: stableId, c: 'products', status: 'draft', review: 'yes',
+    id: stableId, c: 'products', status: 'published', review: 'no',
     title_en: titleEn, title_fr: titleFr,
     subtitle_en: category, subtitle_fr: category,
     body_en: bodyEn, body_fr: bodyFr,
-    price: '', currency: 'UGX', stock: '', category, image,
+    price: launchPrices[key], currency: 'UGX', stock: '', category, image,
     alt_en: altEn, alt_fr: altFr, order: maxOrder + added + 1,
   };
   db.items.push(product); productRows.push(product); existingTitles.add(norm(titleEn)); existingTitles.add(norm(titleFr)); existingImages.add(image); added++;
