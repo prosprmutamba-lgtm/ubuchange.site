@@ -69,8 +69,8 @@ if(!db.migrations.includes(teamPortraitsMigration)){
   const image='/uploads/'+photo.file;
   if(member&&fs.existsSync(path.join(UP,photo.file))){
    member.image=image;member.alt_en='Portrait of '+photo.name;member.alt_fr='Portrait de '+photo.name;
-   if(!member.body_en)member.body_en=photo.roleEn;if(!member.body_fr)member.body_fr=photo.roleFr;
-   member.status='published';member.review='no';
+   member.body_en=photo.roleEn;member.body_fr=photo.roleFr;
+   member.order=photos.indexOf(photo)+1;member.status='published';member.review='no';
    if(!db.items.some(item=>item.c==='media'&&item.image===image))db.items.push({id:'media-'+photo.file.replace(/[^a-z0-9]+/gi,'-').toLowerCase(),c:'media',title_en:photo.name,title_fr:photo.name,image,alt_en:member.alt_en,alt_fr:member.alt_fr,status:'published',review:'no',order:db.items.filter(item=>item.c==='media').length+1});
   }
  }
