@@ -88,7 +88,7 @@ const clean=b=>Object.fromEntries(Object.entries(b).filter(([k])=>!['id','c','__
 async function handleRequest(q,r){try{
 const u=new URL(q.url,'http://x'),p=u.pathname,m=q.method,user=me(q);
 if(m!=='GET'&&!(q.headers['content-type']||'').startsWith('application/json'))return send(r,415,{error:'JSON requis'});
-if(p==='/api/public'){const preview=user&&u.searchParams.has('preview');return send(r,200,db.items.filter(x=>preview||x.status==='published').map(({ownerId,...item})=>item))}
+if(p==='/api/public'){const preview=user&&user.role!=='market'&&u.searchParams.has('preview');return send(r,200,db.items.filter(x=>preview||x.status==='published').map(({ownerId,...item})=>item))}
 if(p==='/api/visit'&&m==='POST'){const b=await body(q),pathName=String(b.path||'/').slice(0,180);if(pathName.startsWith('/admin')||pathName.startsWith('/api/'))return send(r,204,{});const visitor=String(b.visitor||'').slice(0,80),now=Date.now(),recent=visitor&&db.visits.some(x=>x.visitor===visitor&&now-Date.parse(x.at)<30*60*1000);if(!recent){db.visits.push({at:new Date(now).toISOString(),path:pathName,visitor:visitor||crypto.randomUUID()});if(db.visits.length>200000)db.visits.splice(0,db.visits.length-200000);save()}return send(r,204,{})}
 if(p==='/api/login'){const b=await body(q),k=String(b.email).toLowerCase(),t=tries.get(k)||{n:0,at:0};
  if(t.n>=5&&Date.now()-t.at<9e5)return send(r,429,{error:'Trop d’essais. Réessayez dans 15 minutes.'});
@@ -125,8 +125,10 @@ if(a==='me')return send(r,200,{id:user.id,role:user.role});
   if(m==='PATCH'){const target=db.users.find(x=>x.id===id);if(!target)return send(r,404,{error:'Utilisateur introuvable'});if(id===user.id)return send(r,400,{error:'Vous ne pouvez pas modifier votre propre rôle'});const b=await body(q);target.role=['admin','market'].includes(b.role)?b.role:'editor';save()}
   if(m==='DELETE'){if(id===user.id)return send(r,400,{error:'Impossible de supprimer votre compte'});db.users=db.users.filter(x=>x.id!==id);save()}
   return send(r,200,db.users.map(({hash,...x})=>x))}
- if(a==='upload'&&m==='POST'){const x=/^data:image\/(png|jpeg|webp);base64,(.+)$/.exec((await body(q)).data);if(!x)return send(r,400,{error:'PNG, JPG ou WebP seulement'});
-  const bytes=Buffer.from(x[2],'base64');if(bytes.length>8*1024*1024)return send(r,413,{error:'Choisissez une image de 8 Mo maximum'});const f=crypto.randomUUID()+'.'+x[1].replace('jpeg','jpg');fs.writeFileSync(path.join(UP,f),bytes);return send(r,200,{url:'/uploads/'+f})}
+ if(a==='upload'&&(m==='POST'||m==='PUT')){const b=await body(q),x=/^data:image\/(png|jpeg|webp);base64,(.+)$/.exec(b.data);if(!x)return send(r,400,{error:'PNG, JPG ou WebP seulement'});
+  const bytes=Buffer.from(x[2],'base64');if(bytes.length>8*1024*1024)return send(r,413,{error:'Choisissez une image de 8 Mo maximum'});let f;
+  if(m==='PUT'){if(user.role==='market')return send(r,403,{error:'Remplacement réservé à l’équipe du site'});const target=String(b.replace||'');f=path.basename(target);const ext=path.extname(f).toLowerCase(),incoming=x[1]==='jpeg'?['.jpg','.jpeg']:['.'+x[1]];if(!target.startsWith('/uploads/')||!f||!incoming.includes(ext)||!fs.existsSync(path.join(UP,f))||!db.items.some(item=>item.c==='media'&&item.image==='/uploads/'+f))return send(r,404,{error:'Image à remplacer introuvable ou format différent'});
+  }else f=crypto.randomUUID()+'.'+x[1].replace('jpeg','jpg');fs.writeFileSync(path.join(UP,f),bytes);return send(r,200,{url:'/uploads/'+f})}
  if(a==='items'){
   if(m==='GET')return send(r,200,user.role==='market'?db.items.filter(x=>x.c==='products'&&x.ownerId===user.id):db.items);
   const old=db.items.find(x=>x.id===id);
