@@ -31,6 +31,16 @@ for(const item of db.items){
 }
 db.migrations.push('ubuchange-content-package-v1');
 }
+const suppliedStoriesMigration='ubuchange-supplied-stories-v1';
+if(!db.migrations.includes(suppliedStoriesMigration)){
+ for(const story of require('./provided-stories')){
+  const existing=db.items.find(item=>item.c==='blog'&&item.title_en===story.title_en);
+  const fields={...story,author:story.author||'UBUCHANGE',status:'published',review:'no'};
+  if(existing)Object.assign(existing,fields);
+  else db.items.push({id:'story-'+crypto.createHash('sha1').update(story.title_en).digest('hex').slice(0,12),c:'blog',order:db.items.filter(item=>item.c==='blog').length+1,...fields});
+ }
+ db.migrations.push(suppliedStoriesMigration);
+}
 const save=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+'.tmp',DB)};
 const hash=(p,s=crypto.randomBytes(16).toString('hex'))=>s+':'+crypto.scryptSync(p,s,32).toString('hex');
 const check=(p,h)=>crypto.timingSafeEqual(Buffer.from(hash(p,h.split(':')[0])),Buffer.from(h));
