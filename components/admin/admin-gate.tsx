@@ -7,6 +7,8 @@ import { type ReactNode, useEffect, useState } from "react";
 type Role = "admin" | "editor";
 const nav = [
   ["Vue générale", "/admin/dashboard", "◫"],
+  ["Texts EN / FR", "/admin/content", "文"],
+  ["Programmes", "/admin/programs", "♡"],
   ["Menu & page d’accueil", "/admin/navigation", "◈"],
   ["Boutons & liens", "/admin/links", "↗"],
   ["Contact & réseaux", "/admin/settings", "⚙"],
