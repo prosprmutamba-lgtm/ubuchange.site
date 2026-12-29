@@ -1,2 +1,2 @@
-import { AdminScreen } from '@/components/admin/admin-screen';
-export default function MediaPage(){return <AdminScreen screen='media'/>}
+import { MediaLibrary } from "@/components/admin/media-library";
+export default function MediaPage(){return <MediaLibrary/>}
