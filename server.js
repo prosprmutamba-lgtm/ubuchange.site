@@ -88,7 +88,7 @@ const clean=b=>Object.fromEntries(Object.entries(b).filter(([k])=>!['id','c','__
 async function handleRequest(q,r){try{
 const u=new URL(q.url,'http://x'),p=u.pathname,m=q.method,user=me(q);
 if(m!=='GET'&&!(q.headers['content-type']||'').startsWith('application/json'))return send(r,415,{error:'JSON requis'});
-if(p==='/api/public'){const preview=user&&u.searchParams.has('preview');return send(r,200,db.items.filter(x=>preview||x.status==='published'))}
+if(p==='/api/public'){const preview=user&&u.searchParams.has('preview');return send(r,200,db.items.filter(x=>preview||x.status==='published').map(({ownerId,...item})=>item))}
 if(p==='/api/visit'&&m==='POST'){const b=await body(q),pathName=String(b.path||'/').slice(0,180);if(pathName.startsWith('/admin')||pathName.startsWith('/api/'))return send(r,204,{});const visitor=String(b.visitor||'').slice(0,80),now=Date.now(),recent=visitor&&db.visits.some(x=>x.visitor===visitor&&now-Date.parse(x.at)<30*60*1000);if(!recent){db.visits.push({at:new Date(now).toISOString(),path:pathName,visitor:visitor||crypto.randomUUID()});if(db.visits.length>200000)db.visits.splice(0,db.visits.length-200000);save()}return send(r,204,{})}
 if(p==='/api/login'){const b=await body(q),k=String(b.email).toLowerCase(),t=tries.get(k)||{n:0,at:0};
  if(t.n>=5&&Date.now()-t.at<9e5)return send(r,429,{error:'Trop d’essais. Réessayez dans 15 minutes.'});
@@ -100,15 +100,19 @@ if(p.startsWith('/api/')){
  if(p==='/api/orders'&&m==='POST'){
   const b=await body(q),name=String(b.name||'').trim(),email=String(b.email||'').trim(),phone=String(b.phone||'').trim(),raw=Array.isArray(b.items)?b.items:[];
   if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)||raw.length<1||raw.length>30)return send(r,400,{error:'Vérifiez vos coordonnées et votre panier.'});
-  const lines=[];for(const line of raw){const product=db.items.find(x=>x.id===String(line.id)&&x.c==='products'&&x.status==='published');const quantity=Math.max(1,Math.min(99,Math.trunc(Number(line.quantity)||1)));if(product)lines.push({productId:product.id,title_en:String(product.title_en||product.title_fr||'Product').slice(0,180),title_fr:String(product.title_fr||product.title_en||'Produit').slice(0,180),quantity})}
+  const lines=[];for(const line of raw){const product=db.items.find(x=>x.id===String(line.id)&&x.c==='products'&&x.status==='published');const quantity=Math.max(1,Math.min(99,Math.trunc(Number(line.quantity)||1)));if(product)lines.push({productId:product.id,sellerId:product.ownerId||null,title_en:String(product.title_en||product.title_fr||'Product').slice(0,180),title_fr:String(product.title_fr||product.title_en||'Produit').slice(0,180),quantity})}
   if(!lines.length)return send(r,400,{error:'Aucun produit valide dans le panier.'});
   const order={id:crypto.randomUUID(),reference:'UBU-'+Date.now().toString(36).toUpperCase(),name:name.slice(0,120),email:email.slice(0,180),phone:phone.slice(0,50),items:lines,status:'new',createdAt:new Date().toISOString()};db.orders.push(order);save();return send(r,201,{reference:order.reference,status:order.status})
  }
  if(!user)return send(r,401,{error:'Connectez-vous'});
  const [,,a,id]=p.split('/');
  if(a==='orders'){
-  if(user.role!=='admin')return send(r,403,{error:'Réservé aux administrateurs'});
-  if(m==='GET')return send(r,200,db.orders||[]);
+  if(m==='GET'){
+   if(user.role==='admin')return send(r,200,db.orders||[]);
+   if(user.role==='market'){const orders=(db.orders||[]).map(order=>{const ownItems=(order.items||[]).filter(line=>line.sellerId===user.id||db.items.some(item=>item.id===line.productId&&item.ownerId===user.id));return ownItems.length?{...order,items:ownItems}:null}).filter(Boolean);return send(r,200,orders)}
+   return send(r,403,{error:'Réservé aux gestionnaires de marché'});
+  }
+  if(user.role!=='admin')return send(r,403,{error:'Seuls les administrateurs peuvent modifier les commandes'});
   if(m==='PATCH'){const order=(db.orders||[]).find(x=>x.id===id);if(!order)return send(r,404,{error:'Commande introuvable'});const b=await body(q);if(!['new','confirmed','fulfilled','cancelled'].includes(b.status))return send(r,400,{error:'Statut invalide'});order.status=b.status;order.updatedAt=new Date().toISOString();save();return send(r,200,order)}
  }
  if(a==='analytics'&&m==='GET'){if(user.role!=='admin')return send(r,403,{error:'Réservé aux administrateurs'});const days=Array.from({length:7},(_,i)=>{const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()-(6-i));const key=date.toISOString().slice(0,10);return {date:key,count:db.visits.filter(x=>String(x.at).slice(0,10)===key).length}}),today=new Date().toISOString().slice(0,10);return send(r,200,{today:db.visits.filter(x=>String(x.at).slice(0,10)===today).length,total:db.visits.length,days,paths:Object.entries(db.visits.filter(x=>String(x.at).slice(0,10)===today).reduce((m,x)=>(m[x.path]=(m[x.path]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]).slice(0,5)})}
@@ -117,21 +121,23 @@ if(a==='me')return send(r,200,{id:user.id,role:user.role});
  if(a==='users'){if(user.role!=='admin')return send(r,403,{error:'Réservé aux administrateurs'});
   if(m==='POST'){const b=await body(q),email=String(b.email||'').toLowerCase();
    if(!email.includes('@')||String(b.password||'').length<10||db.users.some(x=>x.email===email))return send(r,400,{error:'E-mail unique et mot de passe de 10 caractères minimum'});
-   db.users.push({id:crypto.randomUUID(),email,role:b.role==='admin'?'admin':'editor',hash:hash(b.password)});save()}
-  if(m==='PATCH'){const target=db.users.find(x=>x.id===id);if(!target)return send(r,404,{error:'Utilisateur introuvable'});if(id===user.id)return send(r,400,{error:'Vous ne pouvez pas modifier votre propre rôle'});const b=await body(q);target.role=b.role==='admin'?'admin':'editor';save()}
+   db.users.push({id:crypto.randomUUID(),email,role:['admin','market'].includes(b.role)?b.role:'editor',hash:hash(b.password)});save()}
+  if(m==='PATCH'){const target=db.users.find(x=>x.id===id);if(!target)return send(r,404,{error:'Utilisateur introuvable'});if(id===user.id)return send(r,400,{error:'Vous ne pouvez pas modifier votre propre rôle'});const b=await body(q);target.role=['admin','market'].includes(b.role)?b.role:'editor';save()}
   if(m==='DELETE'){if(id===user.id)return send(r,400,{error:'Impossible de supprimer votre compte'});db.users=db.users.filter(x=>x.id!==id);save()}
   return send(r,200,db.users.map(({hash,...x})=>x))}
  if(a==='upload'&&m==='POST'){const x=/^data:image\/(png|jpeg|webp);base64,(.+)$/.exec((await body(q)).data);if(!x)return send(r,400,{error:'PNG, JPG ou WebP seulement'});
   const bytes=Buffer.from(x[2],'base64');if(bytes.length>8*1024*1024)return send(r,413,{error:'Choisissez une image de 8 Mo maximum'});const f=crypto.randomUUID()+'.'+x[1].replace('jpeg','jpg');fs.writeFileSync(path.join(UP,f),bytes);return send(r,200,{url:'/uploads/'+f})}
  if(a==='items'){
-  if(m==='GET')return send(r,200,db.items);
+  if(m==='GET')return send(r,200,user.role==='market'?db.items.filter(x=>x.c==='products'&&x.ownerId===user.id):db.items);
   const old=db.items.find(x=>x.id===id);
   if(m!=='POST'&&!old)return send(r,404,{error:'Introuvable'});
+  if(user.role==='market'&&m!=='POST'&&(old.c!=='products'||old.ownerId!==user.id))return send(r,403,{error:'Accès limité à vos propres produits'});
   if(old?.c==='settings'&&user.role!=='admin')return send(r,403,{error:'Réservé aux administrateurs'});
   if(m==='DELETE'){if(old.c==='media'&&old.image?.startsWith('/uploads/')&&!db.items.some(x=>x!==old&&x.image===old.image)){const f=path.join(UP,path.basename(old.image));if(fs.existsSync(f))fs.unlinkSync(f)}db.items=db.items.filter(x=>x!==old);save();return send(r,200,{})}
   const b=await body(q),c=old?.c||b.c;
-  if(!COLS.includes(c)||(c==='settings'&&user.role!=='admin'))return send(r,403,{error:'Section non autorisée'});
+  if(!COLS.includes(c)||(c==='settings'&&user.role!=='admin')||(user.role==='market'&&c!=='products'))return send(r,403,{error:'Section non autorisée'});
   const x={...(old||{id:crypto.randomUUID(),c,status:'draft',review:'no'}),...clean(b)};
+  if(user.role==='market')x.ownerId=old?.ownerId||user.id;
   if(x.status==='published'&&x.review==='yes')return send(r,400,{error:'Vérifiez ce contenu (« À vérifier : non ») avant de publier'});
   old?Object.assign(old,x):db.items.push(x);save();return send(r,200,x)}
  return send(r,404,{error:'Introuvable'})}
