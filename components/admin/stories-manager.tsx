@@ -50,9 +50,9 @@ export function StoriesManager() {
       const data = await imageData(file);
       const result = await api("/api/upload", "POST", { data });
       await api("/api/items", "POST", { c: "media", title_en: file.name, title_fr: file.name, image: result.url, alt_en: file.name, alt_fr: file.name, status: "published", review: "no" });
+      await reload();
       apply(result.url);
       setNotice("Image importée et ajoutée à la médiathèque.");
-      await reload();
     } catch (error) { setNotice(error instanceof Error ? error.message : "Téléversement impossible."); }
     finally { setBusy(""); }
   }
