@@ -1,4 +1,4 @@
 import type { Metadata } from "next";
 import "./globals.css";
-export const metadata:Metadata={title:"UBUCHANGE",description:"Creativity, skills and opportunity."};
-export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}
+export const metadata:Metadata={title:"UBUCHANGE — Administration",description:"Gérez le site UBUCHANGE."};
+export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="fr"><body>{children}</body></html>}

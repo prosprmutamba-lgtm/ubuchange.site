@@ -1,17 +1,19 @@
-# UBUCHANGE — nouveau dashboard
+# UBUCHANGE
 
-Cette version garde le serveur Node et le stockage UBUCHANGE actuels. Elle n’exige pas l’installation de Next.js et se lance avec `npm start`.
+UBUCHANGE utilise Next.js et React pour l’espace d’administration. Le site public existant continue de partager ses pages, son API et son stockage avec le tableau de bord.
 
-## Installation locale
-1. Sauvegardez le dossier `C:\Users\HP\Desktop\ubuchange`.
-2. Remplacez `server.js`, `package.json`, `public\admin.js`, `public\cms-site.js` et `public\style.css` par les copies de ce paquet.
-3. Gardez votre `.env`, `data\` et les fichiers existants de `public\` comme `index.html`, `admin.html` et `logo.png`.
-4. Dans PowerShell, depuis le dossier `ubuchange`, lancez `npm start`.
-5. Ouvrez `http://localhost:3000/admin`.
+## Lancer le projet
 
-Les visites sont enregistrées après cinq secondes d’activité sur une page publique. Le dashboard actualise les chiffres toutes les cinq secondes. Un navigateur est compté au plus une fois par trente minutes. Ce compteur indique des visites estimées, pas des personnes uniques vérifiées. Le serveur garde au maximum 200 000 événements dans `data/db.json`.
+1. Installer Node.js 20 ou plus récent.
+2. Depuis le dossier du projet, lancer `npm install`.
+3. Configurer `ADMIN_EMAIL` et `ADMIN_PASSWORD` dans `.env` pour créer le premier compte administrateur (mot de passe d’au moins 10 caractères).
+4. Lancer `npm run dev`, puis ouvrir `http://localhost:3000/admin`.
+5. En production, lancer `npm run build`, puis `npm start`.
 
-## Sécurité et confidentialité
-Les routes d’administration et d’API sont exclues. Le navigateur transmet un identifiant aléatoire conservé localement et le chemin consulté. Aucune adresse IP, adresse e-mail ou identité n’est demandée par ce suivi.
+Le serveur conserve le contenu et les comptes dans `data/db.json`. Les médias envoyés vont dans `data/uploads`. Ces données locales sont exclues de Git.
 
-Le design est adapté à l’ordinateur et au mobile, avec animations d’entrée et respect de la préférence de réduction des animations.
+## Administration
+
+Le tableau de bord Next.js réutilise l’API et la base UBUCHANGE. Il permet de gérer le menu bilingue, les sections d’accueil, les boutons et destinations, les coordonnées, les réseaux sociaux, le logo, les partenaires, la médiathèque, les comptes et les rôles. Les visites publiques sont comptées après cinq secondes puis le tableau s’actualise toutes les cinq secondes. Un même navigateur est compté au maximum une fois par tranche de trente minutes.
+
+Le serveur reste le détenteur des règles d’accès et valide les mises à jour. Le compte admin initial se configure uniquement par variables d’environnement; aucun mot de passe n’est intégré au dépôt.

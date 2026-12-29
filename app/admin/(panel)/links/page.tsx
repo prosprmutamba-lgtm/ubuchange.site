@@ -1,2 +1,2 @@
-import Link from "next/link";
-export default function Page(){return <main style={{maxWidth:900,margin:"48px auto",padding:24,fontFamily:"Arial,sans-serif",color:"#162645"}}><Link href="/admin/dashboard">← Dashboard</Link><p style={{color:"#64748b",fontSize:12,letterSpacing:2,marginTop:32}}>UBUCHANGE · ADMIN</p><h1>Buttons & links</h1><p>Edit button labels and destinations across your pages.</p><section style={{marginTop:24,padding:22,border:"1px solid #e1e7ef",borderRadius:16,background:"#f8fafc"}}><h2>Setup needed</h2><p>This Next.js screen is ready for the UBUCHANGE CMS connection. Existing content remains in data/db.json and will need a server data adapter before editing here can persist.</p><Link href="/admin/settings">Open site settings</Link></section></main>}
+import { AdminScreen } from '@/components/admin/admin-screen';
+export default function LinksPage(){return <AdminScreen screen='links'/>}

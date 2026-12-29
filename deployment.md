@@ -1,19 +1,17 @@
 # Déploiement
-## GitHub
-```
-git init
-git add .
-git commit -m "Site UBUCHANGE"
-git branch -M main
-git remote add origin URL_DE_VOTRE_DEPOT
-git push -u origin main
-```
-## Hostinger (offre avec applications Node.js)
-1. Dans hPanel, créez une application Node.js et importez le dépôt GitHub.
-2. Choisissez Node 20 ou plus, commande de build `npm run build`, fichier de démarrage `server.js`.
-3. Ajoutez les variables : `NODE_ENV=production`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DATA_DIR`.
-4. Activez HTTPS (obligatoire pour la connexion).
-5. **Important :** `DATA_DIR` doit être un chemin absolu, hors du dossier déployé, sinon une mise à jour peut effacer les contenus. Vérifiez ce point avec Hostinger, puis testez : modifiez un texte, redéployez, vérifiez.
-6. Sauvegardez régulièrement `DATA_DIR` (db.json et uploads).
 
-Les libellés de hPanel peuvent changer. Les sessions sont en mémoire : un redémarrage déconnecte les utilisateurs. Utilisez une seule instance.
+## GitHub
+
+Le dépôt est hébergé sur GitHub. Après validation locale, envoyez vos changements avec `git add`, `git commit` puis `git push`.
+
+## Hébergement Node.js
+
+1. Choisissez Node.js 20 ou plus récent.
+2. Installez les dépendances avec `npm install`.
+3. Lancez la commande de compilation `npm run build`.
+4. Démarrez l’application avec `npm start` (serveur personnalisé `start.js`).
+5. Définissez `NODE_ENV=production`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `DATA_DIR`.
+6. Activez HTTPS pour les cookies de session.
+7. Placez `DATA_DIR` dans un espace persistant et sauvegardez `db.json` et `uploads`.
+
+Le serveur personnalisé route les pages du site et les API existantes, et sert les écrans Next.js de l’administration. Les sessions sont en mémoire; un redémarrage déconnecte les utilisateurs. Utilisez une seule instance, sauf si les sessions et les données sont migrées vers un stockage partagé.

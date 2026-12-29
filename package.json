@@ -1,1 +1,26 @@
-{"name":"ubuchange","version":"1.0.0","private":true,"main":"server.js","engines":{"node":">=20"},"scripts":{"start":"node server.js","build":"node --check server.js && node --check content-package.js && node --check public/cms-site.js && node --check public/admin.js"}}
+{
+  "name": "ubuchange",
+  "version": "2.0.0",
+  "private": true,
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node start.js --dev",
+    "build": "next build",
+    "start": "node start.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "15.5.28",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.9.0",
+    "@types/react": "19.0.0",
+    "@types/react-dom": "19.0.0",
+    "typescript": "5.6.3"
+  }
+}

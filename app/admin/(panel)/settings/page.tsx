@@ -1,3 +1,2 @@
-import Link from "next/link";
-const items=[["Menu & home page","/admin/navigation"],["Buttons & links","/admin/links"],["Contact & social","/admin/settings"],["Logo & partners","/admin/branding"],["Media library","/admin/media"]];
-export default function SettingsHome(){return <main style={{maxWidth:980,margin:"48px auto",padding:24,fontFamily:"Arial,sans-serif",color:"#162645"}}><Link href="/admin/dashboard">← Dashboard</Link><p style={{color:"#64748b",fontSize:12,letterSpacing:2,marginTop:32}}>SITE SETTINGS</p><h1>Configure your website</h1><section style={{display:"grid",gap:12,marginTop:28}}>{items.map(([name,href])=><Link key={href} href={href} style={{padding:"18px 22px",borderRadius:14,background:"#f5f7fb",textDecoration:"none",color:"inherit",fontSize:17}}>{name}<span style={{float:"right",color:"#004cc0"}}>→</span></Link>)}</section></main>}
+import { AdminScreen } from '@/components/admin/admin-screen';
+export default function SettingsPage(){return <AdminScreen screen='settings'/>}

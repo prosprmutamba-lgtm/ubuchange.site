@@ -85,7 +85,7 @@ const body=q=>new Promise((ok,no)=>{let s='';q.on('data',c=>{s+=c;if(s.length>12
 const me=q=>{const s=sessions.get(/sid=(\w+)/.exec(q.headers.cookie||'')?.[1]);if(!s||s.exp<Date.now())return;return db.users.find(u=>u.id===s.uid)};
 const COLS=['pages','programs','categories','products','blog','testimonials','partners','team','media','impact','contact','settings'];
 const clean=b=>Object.fromEntries(Object.entries(b).filter(([k])=>!['id','c','__proto__'].includes(k)).map(([k,v])=>[k,k==='order'?Number(v)||0:String(v)]));
-http.createServer(async(q,r)=>{try{
+async function handleRequest(q,r){try{
 const u=new URL(q.url,'http://x'),p=u.pathname,m=q.method,user=me(q);
 if(m!=='GET'&&!(q.headers['content-type']||'').startsWith('application/json'))return send(r,415,{error:'JSON requis'});
 if(p==='/api/public'){const preview=user&&u.searchParams.has('preview');return send(r,200,db.items.filter(x=>preview||x.status==='published'))}
@@ -137,4 +137,6 @@ if(a==='me')return send(r,200,{id:user.id,role:user.role});
  return send(r,404,{error:'Introuvable'})}
 const file=p.startsWith('/uploads/')?path.join(UP,path.basename(p)):path.join(__dirname,'public',p==='/'||['/about','/programs','/market','/blog','/contact','/make-a-difference'].includes(p)?'index.html':p==='/admin'?'admin.html':path.basename(p));
 fs.readFile(file,(e,d)=>e?send(r,404,{error:'Introuvable'}):(r.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff'}),r.end(d)));
-}catch(e){send(r,400,{error:e.message})}}).listen(process.env.PORT||3000,()=>console.log('UBUCHANGE prêt'+(db.users.length?'':' (aucun admin : définir ADMIN_EMAIL et ADMIN_PASSWORD)')));
+}catch(e){send(r,400,{error:e.message})}}
+module.exports=handleRequest;
+if(require.main===module)http.createServer(handleRequest).listen(process.env.PORT||3000,()=>console.log('UBUCHANGE prêt'+(db.users.length?'':' (aucun admin : définir ADMIN_EMAIL et ADMIN_PASSWORD)')));
